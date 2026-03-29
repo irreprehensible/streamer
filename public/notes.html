@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keep-like Dashboard</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --note-gap: 1rem;
+        }
+
+        body {
+            background: #f6f7f9;
+        }
+
+        /* Masonry-like layout using CSS columns */
+        .masonry {
+            column-count: 1;
+            column-gap: var(--note-gap);
+        }
+
+        @media (min-width: 576px) {
+            .masonry {
+                column-count: 2;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .masonry {
+                column-count: 4;
+            }
+        }
+
+        .note {
+            display: inline-block;
+            /* allow column masonry to place blocks */
+            width: min-content;
+            vertical-align: top;
+            margin: 10px;
+            border-radius: 0.75rem;
+            transition: box-shadow .15s ease, transform .15s ease;
+        }
+
+        .note:hover {
+            box-shadow: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15) !important;
+            transform: translateY(-1px);
+        }
+
+        .note-title {
+            font-weight: 600;
+        }
+
+        .color-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, .1);
+            cursor: pointer;
+        }
+
+        .sidebar {
+            border-right: 1px solid rgba(0, 0, 0, .08);
+            background: #ffffff;
+        }
+
+        .tag-pill {
+            cursor: pointer;
+        }
+
+        .pinned-label {
+            font-size: .75rem;
+            font-weight: 600;
+            color: #6c757d;
+        }
+
+        .activefilter {
+            border: 1px solid #6c757d;
+        }
+
+        .editableDiv {
+            /* border: 1px solid #ccc; */
+            padding: 5px;
+            border-radius: 0.3rem;
+            max-height: 132px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .editableDiv:focus {
+            outline: none;
+            border-color: blue;
+            box-shadow: 0 0 2px blue;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Top navbar -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="bi bi-stickies-fill me-2 text-warning"></i>
+                Keep Dashboard
+            </a>
+
+            <form class="d-flex mx-auto w-50">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search"></i>
+                    </span>
+                    <input id="searchInput" class="form-control border-start-0" type="search" placeholder="Search notes"
+                        aria-label="Search">
+
+                </div>
+                <div style="height: auto; border:1px solid #DDD;position: absolute;top:45px;background-color: #ffffff;width: 49%;display: none;padding: 15px"
+                    id="searchFilter">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="bi bi-tags-fill me-2 text-primary"></i>
+                        <strong>Tags</strong>
+                    </div>
+
+                    <div id="tagList" class="d-flex flex-wrap gap-2">
+                        <!-- Dynamic tags populate here -->
+                    </div>
+
+                    <hr>
+
+
+                </div>
+            </form>
+
+            <div class="d-flex">
+                <button class="btn btn-outline-secondary me-2" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+                    <i class="bi bi-plus-lg me-1"></i> Add note
+                </button>
+                <button class="btn btn-outline-secondary" id="toggleViewBtn" title="Compact / Comfortable">
+                    <i class="bi bi-grid-3x3-gap"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Left sidebar (tags) -->
+            <aside class="col-12 col-md-3 col-lg-2 sidebar p-3">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="bi bi-filter-circle me-2 text-secondary"></i>
+                    <strong>Filters</strong>
+                </div>
+                <div style="display: inline-block;">
+                    <button class="btn btn-light btn-sm" data-filter="all">All</button>
+                    <button class="btn btn-light btn-sm" data-filter="pinned">Pinned</button>
+                    <button class="btn btn-light btn-sm" data-filter="archived">Archived</button>
+                </div>
+            </aside>
+
+            <!-- Main content -->
+            <main class="col-12 col-md-9 col-lg-10 p-1">
+                <!-- <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">Notes</h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Click a color to recolor a note</span>
+                    </div>
+                </div> -->
+
+                <!-- Pinned section -->
+                <div id="pinnedSection" class="mb-4">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="bi bi-pin-angle-fill me-2 text-danger"></i>
+                        <span class="pinned-label">Pinned</span>
+                    </div>
+                    <div id="pinnedGrid" style="display: inline-block;"></div>
+                </div>
+
+                <!-- All notes section -->
+                <div id="notesGrid" style="display: inline-block;"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Note Modal -->
+    <div class="modal fade" id="addNoteModal" tabindex="-1" aria-labelledby="addNoteLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="addNoteForm">
+                    <div class="modal-header">
+                        <!-- <h5 class="modal-title" id="addNoteLabel">Add note</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> -->
+                    </div>
+
+                    <div class="modal-body">
+                        <div class="mb-3" style="display: flex;">
+                            <input type="text" style="background: transparent;width: 75%;" class="form-control"
+                                id="noteTitle" placeholder="e.g., Grocery list" required maxlength="22" />
+
+                        </div>
+                        <div class="mb-3">
+                            <textarea class="form-control" style="background: transparent;" id="noteContent" rows="4"
+                                placeholder="Type your note..." required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <i class="bi bi-tags-fill me-2 text-primary"></i>
+                            <input type="text" style="background: transparent;" class="form-control" id="noteTags"
+                                placeholder="e.g., personal, errands" />
+                        </div>
+                        <div class="mb-3">
+                            <!-- <label class="form-label">Color</label> -->
+                            <div style="display: inline-flex;">
+                                <input type="radio" class="btn-check" name="noteColor" id="colorDefault" value="#ffffff"
+                                    checked>
+                                <label class="color-swatch btn btn-outline-secondary" for="colorDefault"
+                                    style="background-color: #ffffff;">
+                                </label>
+
+                                <input type="radio" class="btn-check" name="noteColor" id="colorLemon" value="#FFF8B5">
+                                <label class="color-swatch btn btn-outline-secondary btn-sm" for="colorLemon"
+                                    style="background-color: #FFF8B5;"></label>
+
+                                <input type="radio" class="btn-check" name="noteColor" id="colorMint" value="#DFF9E1">
+                                <label class="color-swatch btn btn-outline-secondary btn-sm" for="colorMint"
+                                    style="background-color: #DFF9E1;"></label>
+
+                                <input type="radio" class="btn-check" name="noteColor" id="colorSky" value="#DDEBFF">
+                                <label class="color-swatch btn btn-outline-secondary btn-sm" for="colorSky"
+                                    style="background-color: #DDEBFF;"></label>
+
+                                <input type="radio" class="btn-check" name="noteColor" id="colorPeach" value="#FFE1D6">
+                                <label class="color-swatch btn btn-outline-secondary btn-sm" for="colorPeach"
+                                    style="background-color: #FFE1D6;"></label>
+                            </div>
+                            <div style="display: inline-flex;margin-left: 11px;">
+                                <input class="form-check-input" style="position: absolute;z-index: -1;" type="checkbox" value="" id="notePinned">
+                                <label class="btn btn-sm btn-outline-secondary" for="notePinned">
+                                    <i class="bi bi-pin"></i>
+                                </label>
+                            </div>
+                            <div style="display: inline-flex;margin-left: 11px;">
+                                <input class="form-check-input" type="checkbox" value="" id="noteArchived" style="position: absolute;z-index: -1;">
+                                <label class="btn btn-sm btn-outline-secondary" for="noteArchived">
+                                    <i class="bi bi-archive"></i>
+                                </label>
+                            </div>
+                        </div>
+                        <!-- <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" value="" id="notePinned">
+                            <label class="form-check-label" for="notePinned">
+                                Pin this note
+                            </label>
+                        </div> -->
+                        <!-- <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="" id="noteArchived">
+                            <label class="form-check-label" for="noteArchived">
+                                Archive this note
+                            </label>
+                        </div> -->
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal"
+                            id="cancelEditBtn">Cancel</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add/update
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast (notifications) -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
+        <div id="toast" class="toast align-items-center text-bg-dark border-0" role="alert" aria-live="assertive"
+            aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let editId = null; // track which note is being edited
+        const STORAGE_KEY = "keepNotes"; // Load notes from localStorage 
+        let notes = []
+        function loadNotes() {
+            let raw = []//localStorage.getItem(STORAGE_KEY);
+            $.ajax({
+                type: 'GET',
+                url: 'http://localhost:3000/api/notes',
+                contentType: 'application/json',
+                success: function (data, status, request) {
+                    if (!data || data.notes.length == 0)
+                        notes = [];
+                    console.log(data)
+                    //load notes
+                    notes = data.notes;
+                    render();
+                },
+                error: (e) => {
+                    console.log(e)
+                    window.location.href = 'index.html';
+                }
+            })
+
+        }
+        // Save notes to localStorage 
+        function saveNotes(note) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+
+            $.ajax({
+                type: 'POST',
+                url: 'http://localhost:3000/api/notes',
+                contentType: 'application/json',
+                dataType: "json",
+                data: JSON.stringify(note),
+                success: function (data, status, request) {
+                    console.log(data)
+                    //load notes
+                }
+            });
+        }
+        /** 
+         * Update a note in localStorage by ID 
+         * @param {string} id - The unique ID of the note 
+         * @param {object} updates - An object with fields to update (title, content, tags, color, pinned, archived) 
+         */
+        function updateNote(id, updates) {
+            if (!notes) { loadNotes(); }
+            // Find the note by ID 
+            const index = notes.findIndex(n => n._id === id);
+            if (index === -1) return false;
+            // Update the note with new values 
+            const newNote = {
+                newNote: {
+                    id: id,
+                    update: updates
+                }
+            }
+            $.ajax({
+                type: 'PUT',
+                url: 'http://localhost:3000/api/notes',
+                contentType: 'application/json',
+                dataType: "json",
+                data: JSON.stringify(newNote),
+                success: function (data, status, request) {
+                    loadNotes();
+                    //load notes
+                }
+            });
+            notes[index] = { ...notes[index], ...updates };
+            // Save back to localStorage 
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+            return true; // success 
+        }
+
+        $('input[name="noteColor"]').click((e) => {
+            document.querySelectorAll('.modal-content')[0].style.setProperty('background-color', e.target.value)
+        })
+        document.addEventListener('click', (e) => {
+            if (e.target.id == 'searchInput') {
+                $('#searchFilter').show();
+            }
+            else {
+                $('#searchFilter').hide();
+                return;
+            }
+        })
+
+        const pinnedGrid = document.getElementById("pinnedGrid");
+        const notesGrid = document.getElementById("notesGrid");
+        const tagList = document.getElementById("tagList");
+        const searchInput = document.getElementById("searchInput");
+        const toggleViewBtn = document.getElementById("toggleViewBtn");
+        const toastEl = document.getElementById("toast");
+        const toastBody = toastEl.querySelector(".toast-body");
+        const toast = new bootstrap.Toast(toastEl);
+
+        let currentFilter = "all"; // 'all', 'pinned', 'archived', 'unarchived'
+        let compactView = false;
+
+        function showToast(msg) {
+            toastBody.textContent = msg;
+            toast.show();
+        }
+
+        function uniqueTags() {
+            const set = new Set();
+            notes.forEach(n => n.tags.forEach(t => set.add(t)));
+            return Array.from(set).sort();
+        }
+
+        function renderTags() {
+            tagList.innerHTML = "";
+            const tags = uniqueTags();
+            if (!tags.length) {
+                tagList.innerHTML = '<span class="text-muted small">No tags yet</span>';
+                return;
+            }
+            tags.forEach(tag => {
+                const pill = document.createElement("span");
+                pill.className = "badge rounded-pill bg-light text-dark tag-pill";
+                if (currentFilter && currentFilter.split(':').length > 0) {
+                    if (tag == currentFilter.split(':')[1]) {
+                        pill.style.border = '1px solid #6c757d'
+                    }
+                }
+                pill.textContent = tag;
+                pill.dataset.tag = tag;
+                pill.addEventListener("click", () => {
+                    if (tag != currentFilter.split(':')[1])
+                        currentFilter = "tag:" + tag;
+                    else
+                        currentFilter = ''
+                    render();
+                });
+                tagList.appendChild(pill);
+            });
+        }
+
+        function noteCard(note) {
+            const el = document.createElement("div");
+            el.className = "note card border-0 shadow-sm";
+            el.style.background = note.color || "#ffffff";
+            el.dataset.id = note._id;
+            el.dataset.tags = note.tags.join(",");
+            el.dataset.pinned = note.pinned ? "1" : "0";
+            el.dataset.archived = note.archived ? "1" : "0";
+
+            el.innerHTML = `
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start">
+            <div class="note-title mb-2 editableDiv" id="noteTitle-${note._id}">${escapeHtml(note.title)}</div>
+            <div class="d-flex align-items-center gap-2">
+              <button class="btn btn-sm btn-outline-secondary" title="${note.pinned ? 'Unpin' : 'Pin'}" data-action="pin">
+                <i class="bi ${note.pinned ? 'bi-pin-angle-fill' : 'bi-pin'}"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-secondary" title="${note.archived ? 'Unarchive' : 'Archive'}" data-action="archive">
+                <i class="bi ${note.archived ? 'bi-archive-fill' : 'bi-archive'}"></i>
+              </button>
+              <button class="btn btn-sm btn-outline-danger" title="Delete" data-action="delete">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mb-2 editableDiv" id="noteContent-${note._id}">${escapeHtml(note.content)}</div>
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            ${note.tags.map(t => `<span class="badge bg-secondary-subtle text-secondary">${escapeHtml(t)}</span>`).join("")}
+          </div>
+        </div>
+        <div class="card-footer bg-transparent border-0 pt-0">
+          <div class="d-flex gap-2">
+            ${["#ffffff", "#FFF8B5", "#DFF9E1", "#DDEBFF", "#FFE1D6", "#F3E8FF"].map(c => `
+              <span class="color-swatch" style="background:${c}" data-color="${c}"><i class="bi ${note.color == c ? 'bi-check2' : ''}" style="margin-left: 3px;"></i></span>
+            `).join("")}
+          </div>
+        </div>
+      `;
+
+            // Actions
+            el.addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-action]");
+                if (!btn) return;
+                const action = btn.dataset.action;
+                if (action === "pin") {
+                    note.pinned = !note.pinned;
+                    showToast(note.pinned ? "Note pinned" : "Note unpinned");
+                    render();
+                } else if (action === "archive") {
+                    note.archived = !note.archived;
+                    showToast(note.archived ? "Note archived" : "Note unarchived");
+                    render();
+                } else if (action === "delete") {
+                    const idx = notes.findIndex(n => n._id === note._id);
+                    if (idx !== -1) notes.splice(idx, 1);
+                    showToast("Note deleted");
+                    render();
+                }
+                updateNote(note._id, { title: note.title, content: note.content, tags: note.tags, color: note.color, pinned: note.pinned, archived: note.archived })
+            });
+
+            // Color change
+            el.querySelectorAll(".color-swatch").forEach(swatch => {
+                swatch.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    note.color = swatch.dataset.color;
+                    updateNote(note._id, { title: note.title, content: note.content, tags: note.tags, color: note.color, pinned: note.pinned, archived: note.archived })
+                    render();
+                });
+            });
+
+            // Compact view tweak
+            if (compactView) {
+                el.querySelector(".card-body").classList.add("text-truncate");
+            }
+
+            //edit notes and title
+            el.querySelectorAll(".editableDiv").forEach(d => {
+                d.addEventListener('click', function () {
+                    // Pre-fill modal 
+                    document.getElementById("noteTitle").value = note.title;
+                    document.getElementById("noteContent").value = note.content;
+                    document.getElementById("noteTags").value = note.tags.join(", ");
+                    document.querySelectorAll("input[name='noteColor']").forEach(r => {
+                        r.checked = (r.value === note.color);
+                    });
+                    document.getElementById("notePinned").checked = note.pinned;
+                    document.getElementById("noteArchived").checked = note.archived;
+                    editId = note._id; // mark editing
+                    document.querySelectorAll('.modal-content')[0].style.setProperty('background-color', note.color)
+                    new bootstrap.Modal(document.getElementById("addNoteModal")).show();
+                })
+            })
+            return el;
+        }
+
+        // Escape to avoid injection in demo
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function filterNotes(list) {
+            const q = searchInput.value.trim().toLowerCase();
+            let filtered = list;
+
+            // Search filter
+            if (q) {
+                filtered = filtered.filter(n =>
+                    n.title.toLowerCase().includes(q) ||
+                    n.content.toLowerCase().includes(q) ||
+                    n.tags.some(t => t.toLowerCase().includes(q))
+                );
+            }
+
+            // Sidebar filter
+            if (currentFilter === "pinned") {
+                filtered = filtered.filter(n => n.pinned);
+            } else if (currentFilter === "archived") {
+                filtered = filtered.filter(n => n.archived);
+            } else if (currentFilter === "unarchived") {
+                filtered = filtered.filter(n => !n.archived);
+            } else if (currentFilter.startsWith("tag:")) {
+                const tag = currentFilter.split(":")[1];
+                filtered = filtered.filter(n => n.tags.includes(tag));
+            }
+
+            return filtered;
+        }
+
+        function render() {
+            // Separate pinned and others
+            const filtered = filterNotes(notes);
+            const pinned = filtered.filter(n => n.pinned && !n.archived);
+            const others = filtered.filter(n => !n.pinned && !n.archived);
+            const archived = filtered.filter(n => n.archived);
+
+            // Render pinned
+            pinnedGrid.innerHTML = "";
+            pinned.forEach(n => pinnedGrid.appendChild(noteCard(n)));
+            document.getElementById("pinnedSection").style.display = pinned.length ? "inline-block" : "none";
+
+            // Render others + archived
+            notesGrid.innerHTML = "";
+            others.forEach(n => notesGrid.appendChild(noteCard(n)));
+            archived.forEach(n => notesGrid.appendChild(noteCard(n)));
+
+            // Tags
+            renderTags();
+        }
+
+        // Events
+        document.querySelectorAll("[data-filter]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll("[data-filter]").forEach(btn => {
+                    btn.classList.remove('activefilter')
+                });
+                btn.classList.add('activefilter')
+                currentFilter = btn.dataset.filter;
+                render();
+            });
+        });
+
+        searchInput.addEventListener("input", () => render());
+
+        toggleViewBtn.addEventListener("click", () => {
+            compactView = !compactView;
+            toggleViewBtn.classList.toggle("active", compactView);
+            showToast(compactView ? "Compact view" : "Comfortable view");
+            render();
+        });
+
+        // Add Edit note
+        document.getElementById("addNoteForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = document.getElementById("noteTitle").value.trim();
+            const content = document.getElementById("noteContent").value.trim();
+            const tagsRaw = document.getElementById("noteTags").value.trim();
+            const color = document.querySelector("input[name='noteColor']:checked").value;
+            const pinned = document.getElementById("notePinned").checked;
+            const archived = document.getElementById("noteArchived").checked;
+
+            if (!title || !content) return;
+
+            const tags = tagsRaw ? tagsRaw.split(",").map(t => t.trim()).filter(Boolean) : [];
+
+            if (editId) {
+                // Update existing note
+                updateNote(editId, { title, content, tags, color, pinned, archived });
+                editId = null;
+                showToast("Note updated");
+            }
+            else {
+                // Add new note
+                notes.unshift({ title, content, tags, color, pinned, archived });
+                showToast("Note added");
+                saveNotes({ title, content, tags, color, pinned, archived });
+            }
+
+            // Reset form
+            e.target.reset();
+            document.getElementById("colorDefault").checked = true;
+            const modal = bootstrap.Modal.getInstance(document.getElementById("addNoteModal"));
+            modal.hide();
+            notes = loadNotes();
+            render();
+        });
+
+        // Cancel button 
+        document.getElementById("cancelEditBtn").addEventListener("click", () => {
+            editId = null; // clear editing state
+            document.getElementById("addNoteForm").reset();
+            document.getElementById("colorDefault").checked = true;
+            document.getElementById('addNoteLabel').textContent = 'Add Note'
+            bootstrap.Modal.getInstance(document.getElementById("addNoteModal")).hide();
+        });
+
+        // Initial render
+        loadNotes();
+        $('#notePinned').click(() => {
+            let p = $('#notePinned').parent().children()[1].children[0];
+            if ($('#notePinned').prop('checked')) {
+                p.classList.remove('bi-pin')
+                p.classList.add('bi-pin-angle-fill')
+            }
+            else {
+                p.classList.remove('bi-pin-angle-fill')
+                p.classList.add('bi-pin')
+            }
+        })
+        $('#noteArchived').click(() => {
+            let p = $('#noteArchived').parent().children()[1].children[0];
+            if ($('#noteArchived').prop('checked')) {
+                p.classList.remove('bi-archive')
+                p.classList.add('bi-archive-fill')
+            }
+            else {
+                p.classList.remove('bi-archive-fill')
+                p.classList.add('bi-archive')
+            }
+        })
+    </script>
+</body>
+
+</html>

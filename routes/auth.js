@@ -1,0 +1,65 @@
+const express = require('express');
+const Joi = require('joi');
+const router = express.Router();
+const _ = require('lodash');
+const { User } = require('../models/users');
+const bcrypt = require('bcrypt');
+const userService = require('../services/userService');
+const Logger = require('../services/loggerService');
+
+//this is the login method
+router.post('/', async (req, res) => {
+    try {
+        Logger.info(`logging in user ${JSON.stringify(req.body.user)}`);
+        const user = await User.findOne({ userEmail: req.body.user.userEmail },{_id:1, userEmail:1, userPassword:1,userprofile:1, verifiedEmail:1}).populate('profilePhoto');
+        if (!user) return res.status(200).send(`{"status": "ERROR", "message": "The user with this email is not present with us. Please validate the entered details."}`);
+        const valid = await bcrypt.compare(atob(req.body.user.userPassword), user.userPassword);
+
+        if (!valid) return res.status(200).send(`{"status": "ERROR", "message": "The user email and/or Password do not match. Please validate the entered details."}`);
+
+        // if (!user.verifiedEmail) return res.status(200).send(`{"status": "ERROR", "message": "You have not verified your email. A verificaton email has been sent to ${user.userEmail}. Please use the link sent in the email, to verify yourself"}`);
+        Logger.info(`User successfully logged in}`);
+        let token = userService.generateAuthToken(user);
+        // Send it as an HTTP cookie 
+        res.cookie('streamerAuth', token, {
+            httpOnly: true, // prevents client-side JS from accessing the cookie
+            // secure: true, // ensures cookie is sent only over HTTPS
+            sameSite: 'Strict', // helps prevent CSRF attacks
+            maxAge: 1000 * 60 * 15 // cookie expires in 15 minutes
+        });
+        res.status(200).header("Access-Control-Expose-Headers", "x-auth-token").header('x-auth-token', token).send(`{"status": "OK", "message": "Logged in as ${user.userEmail}", "user":${JSON.stringify(user)}}`);
+    }
+    catch (e) {
+        Logger.error(e)
+        return res.status(400).send(`{"status": "ERROR", "message": "<b>A fatal error</b> occured while signing you in, please try after some time."}`);
+    }
+
+});
+//verify token
+router.post('/verify', async (req, res) => {
+    try {
+        let token = req.body.token;
+        let verify = userService.verifyToken(token);
+        if (verify && verify.userId) {
+            const user = await userService.getUserByUserId(verify.userId)
+            if (user) {
+                return res.status(200).send(`{"status": "OK", "message": "The token was successfully verified.", "user":${JSON.stringify(user)}}`);
+            }
+            else {
+                return res.status(400).send(`{"status": "ERROR", "message": "Could not validate the token"}`);
+            }
+        }
+        else {
+            return res.status(400).send(`{"status": "ERROR", "message": "Could not validate the token"}`);
+        }
+    } catch (e) {
+        Logger.error(e)
+        return res.status(400).send(`{"status": "ERROR", "message": "Could not validate the token"}`);
+    }
+});
+
+
+//helper function for b2a
+const btoa = function (str) { return Buffer.from(str).toString('base64'); }
+
+module.exports = router;

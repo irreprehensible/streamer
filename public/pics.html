@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flexbox Photo Gallery</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <head>
+        <style>
+            /*gallery styles*/
+            ul {
+                display: flex;
+                flex-wrap: wrap;
+            }
+
+            li {
+                list-style: none;
+                height: 40vh;
+                flex-grow: 1;
+                margin: 2px;
+            }
+
+            li .checkbox {
+                position: absolute;
+                width: 20px;
+                z-index: 5;
+                height: 20px;
+                border: 2px solid #DDD;
+                border-radius: 4px;
+                background-color: rgba(0, 0, 0, 0.5);
+                cursor: pointer;
+                opacity: 0;
+                margin: 12px;
+                box-shadow: 0px 0px 20px 0px;
+            }
+
+            .checkbox::after {
+                content: "";
+                position: absolute;
+                left: 4px;
+                top: 1px;
+                width: 8px;
+                height: 11px;
+                border: solid #DDD;
+                border-width: 0 3px 3px 0; /* Creates the "L" shape */
+                transform: rotate(30deg); /* Rotates the "L" into a checkmark */
+            }
+
+            .checkbox:hover {
+                border-color: #FFFFFF
+            }
+
+            .selected .checkbox::after {
+                content: "";
+                position: absolute;
+                left: 4px;
+                top: 1px;
+                width: 8px;
+                height: 11px;
+                border: solid #000;
+                border-width: 0 2px 2px 0;
+                transform: rotate(40deg);
+            }
+
+            .selected .checkbox {
+                opacity: 1;
+                width: 20px;
+                height: 20px;
+                border-radius: 2px;
+                background: #e0e0e0;
+                transition: background 0.15s ease;
+            }
+
+            /* .selected .checkbox::after {
+                content: "✔ ";
+                background-color: transparent;
+            } */
+
+            li:hover .checkbox {
+                opacity: 1;
+            }
+
+            .selected {
+                background-color: #e0e0e0;
+            }
+
+            .selected img {
+                scale: 0.9;
+            }
+
+            li:last-child {
+                flex-grow: 10;
+            }
+
+            img {
+                max-height: 100%;
+                min-width: 100%;
+                object-fit: cover;
+                vertical-align: bottom;
+            }
+
+            @media (max-aspect-ratio: 1/1) {
+                li {
+                    height: 30vh;
+                }
+            }
+
+            @media (max-height: 480px) {
+                li {
+                    height: 80vh;
+                }
+            }
+
+            @media (max-aspect-ratio: 1/1) and (max-width: 480px) {
+                ul {
+                    flex-direction: row;
+                }
+
+                li {
+                    height: auto;
+                    width: 100%;
+                }
+
+                img {
+                    width: 100%;
+                    max-height: 75vh;
+                    min-width: 0;
+                }
+            }
+
+            /* Overlay controls */
+            .overlay {
+                position: relative;
+                inset: 0;
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                padding: 8px;
+                opacity: 0;
+                transition: opacity 0.15s ease;
+                background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0));
+            }
+
+            /*carousal styles*/
+            .gallery img {
+                cursor: pointer;
+                transition: transform 0.2s;
+            }
+
+            .carousel-item img {
+                max-height: 90vh;
+                object-fit: contain;
+                margin: auto;
+            }
+
+            .close-btn {
+                position: absolute;
+                top: 10px;
+                left: 10px;
+                z-index: 1050;
+            }
+
+            .menu-icons {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                z-index: 1050;
+            }
+
+            .menu-icons .btn {
+                margin-left: 5px;
+            }
+
+            /*upload styles*/
+            .drop-zone {
+                border: 2px dashed #ccc;
+                border-radius: 20px;
+                width: 100%;
+                padding: 20px;
+                text-align: center;
+                cursor: pointer;
+                height: 50VH;
+            }
+
+            .drop-zone--over {
+                border-style: solid;
+                background-color: #f1f1f1;
+            }
+
+            #imageUpload {
+                display: none;
+                /* Hide the default input, but keep it functional */
+            }
+        </style>
+    </head>
+
+<body>
+
+
+
+    <div class="container">
+        <h1 class="my-4 text-center">Flexbox Photo Gallery</h1>
+        <div class="row gallery">
+            <!-- Images will be dynamically inserted here -->
+            <ul id="galleryList">
+
+            </ul>
+            <div style="position: absolute;top:45%; right:45%;background-color: #2a3b6b;padding:10px;display: none;    color: wheat;
+    width: 86px;" id="loading">Loading....</div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal fade" id="uploadModal" tabindex="-1" aria-labelledby="uploadModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <!-- <div class="modal-header">
+          <h5 class="modal-title" id="uploadModalLabel">Upload Image</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div> -->
+                <div class="modal-body">
+                    <form id="uploadForm">
+                        <div id="drop-zone" class="drop-zone">
+                            <p>Drag and drop files here or click to select</p>
+                            <!-- Standard file input as a fallback -->
+                            <input class="form-control" type="file" id="imageUpload" accept="image/*">
+                        </div>
+                    </form>
+                </div>
+                <!-- <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" class="btn btn-primary" id="uploadButton">Upload</button>
+        </div> -->
+            </div>
+        </div>
+        <div style="position: absolute;top:45%; right:45%;background-color: #2a3b6b;padding:10px;display: none;"
+            id="uploading">Uploading....</div>
+    </div>
+
+    <!-- Modal with Carousel -->
+    <div class="modal fade" id="imageCarousel" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-fullscreen">
+            <div class="modal-content bg-dark">
+                <div class="modal-body p-0 position-relative">
+
+                    <div class="close-btn d-flex">
+                        <!-- Close arrow button -->
+                        <button type="button" class="btn btn-secondary btn-sm me-2" data-bs-dismiss="modal"
+                            aria-label="Close">
+                            <i class="bi bi-arrow-left"></i>
+                        </button>
+                    </div>
+
+                    <!-- Top-right menu -->
+                    <div class="menu-icons d-flex align-items-center">
+                        <!-- Dropdown menu -->
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-secondary btn-sm dropdown-toggle"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-share"></i> Share</a></li>
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-info-circle"></i> Info</a></li>
+                                <li><a class="dropdown-item" href="#"><i class="bi bi-trash"></i> Delete</a></li>
+                            </ul>
+                        </div>
+                        <!-- Quick action buttons -->
+                        <button class="btn btn-secondary btn-sm"><i class="bi bi-share"></i></button>
+                        <button class="btn btn-secondary btn-sm"><i class="bi bi-info-circle"></i></button>
+                        <button class="btn btn-secondary btn-sm"><i class="bi bi-trash"></i></button>
+                    </div>
+
+                    <!-- Carousel -->
+                    <div id="carouselInner" class="carousel slide" data-bs-ride="false">
+                        <div class="carousel-inner text-center" id="carouselItems"></div>
+                        <!-- Controls -->
+                        <button class="carousel-control-prev" type="button" data-bs-target="#carouselInner"
+                            data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon"></span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#carouselInner"
+                            data-bs-slide="next">
+                            <span class="carousel-control-next-icon"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            load();
+        });
+
+        function load() {
+            showLoader('loading');
+            $.ajax({
+                type: 'GET',
+                url: 'http://localhost:3000/api/photos',
+                contentType: 'application/json',
+                success: function (data, status, request) {
+                    if (!data || data.photos.length == 0) {
+                        hideLoader('loading');
+                    }
+                    data.photos.forEach((img, i) => {
+                        const base64String = `data:image/png;base64,${arrayBufferToBase64(img.file.data.data)}`;
+                        const col = document.createElement('li');
+                        col.innerHTML = `<div class="checkbox" onclick="toggleSelect(event, this)"></div>
+                        <img src="${base64String}" loading="lazy" data-bs-target="#imageCarousel" data-bs-slide-to="${i}" data-bs-toggle="modal">`;
+                        document.getElementById('galleryList').appendChild(col);
+
+                        // Add to carousel
+                        const carouselItems = document.getElementById('carouselItems');
+                        const item = document.createElement('div');
+                        item.className = `carousel-item ${i === 0 ? 'active' : ''}`;
+                        item.innerHTML = `<img src="${base64String}" class="d-block w-100" alt="Image ${i + 1}">`;
+                        carouselItems.appendChild(item);
+
+                        // Sync clicked image with carousel
+                        document.querySelectorAll('.gallery li').forEach((img, index) => {
+                            img.addEventListener('click', (e) => {
+                                console.log(e)
+                                if (img.classList.contains('selected') && e.target.dataset.bsTarget == "#imageCarousel") {
+                                    img.classList.remove('selected')
+                                }
+                                else {
+                                    const carousel = new bootstrap.Carousel(document.getElementById('carouselInner'));
+                                    carousel.to(i);
+                                }
+
+                            });
+                        });
+                        
+                    });
+                    hideLoader('loading');
+
+                },
+                error: (e) => {
+                    hideLoader('loading');
+                    console.log(e)
+                    window.location.href = 'index.html';
+                }
+            });
+        }
+
+        function hideLoader(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        function showLoader(id) {
+            document.getElementById(id).style.display = 'block';
+        }
+
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+
+        function toggleSelect(event, el) {
+            console.log(event);
+            if(!event) return;
+            event.preventDefault();
+            const card = el.closest('li');
+            if (card.className == 'selected') {
+                card.className = ''
+            }
+            else {
+                card.className = 'selected'
+            }
+            return false;
+        }
+
+
+        //drop zone code
+        const dropZone = document.getElementById('drop-zone');
+
+        dropZone.addEventListener('click', () => {
+            document.getElementById('imageUpload').click();
+        });
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false); // For the whole body
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => {
+                dropZone.classList.add('drop-zone--over');
+            }, false);
+        })
+
+        dropZone.addEventListener("dragleave", () => {
+            dropZone.classList.remove('drop-zone--over');
+        }, false);
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            dropZone.classList.remove('drop-zone--over');
+            const dt = e.dataTransfer;
+            const file = dt.files[0];
+
+            uploadFile(file);
+        }
+
+        document.getElementById('imageUpload').addEventListener('change', function (event) {
+            const file = event.target.files[0];
+            console.log(file);
+            // uploadFile(file)
+        });
+
+        async function uploadFile(file) {
+            showLoader('uploading');
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const photo = {
+                metadata: {
+                    cameraModel: '',
+                    focalLength: '',
+                    aperture: '',
+                    iso: null,
+                    location: {
+                        lat: null,
+                        lng: null
+                    },
+                    takenAt: null
+                },
+            }
+
+            formData.append('photo', JSON.stringify(photo));
+
+            try {
+                const response = await fetch('http://localhost:3000/api/photos', {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                if (response.ok) {
+                    console.log('File uploaded successfully!');
+                    hideLoader('uploading');
+                } else {
+                    hideLoader('uploading');
+                    alert('Upload failed. Server responded with status ' + response.status);
+                }
+            } catch (error) {
+                console.error('Error uploading file:', error);
+                alert('An error occurred during upload.');
+            }
+        }
+    </script>
+</body>

@@ -1,0 +1,242 @@
+:root {
+    --bg: #FFFFFF;
+    --card: #1e1e1e;
+    --text: #9aa0a6;
+    --muted: #cccaca;
+    --accent: #f0f4f9;
+    --hover: #2a2a2a;
+    --selection: #e9eef6;
+    --gap: 12px;
+    --radius: 12px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+}
+
+/* Top bar */
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 6px;
+    background: var(--accent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--selection);
+    color: var(--text);
+    margin-bottom: 12px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+
+.logo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ea4335;
+    /* Google-ish red */
+    box-shadow:
+        14px 0 0 #fbbc05,
+        28px 0 0 #34a853,
+        42px 0 0 #4285f4;
+}
+
+.actions {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+}
+
+.btn {
+    padding: 8px 12px;
+    border-radius: 50%;
+    border: 1px solid #EFEF;
+    background: var(--accent);
+    color: #2a2a2a;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn:hover {
+    background: var(--selection);
+}
+
+.btn.primary {
+    border-color: #3b5dbf !important;
+    color: #2a3b6b;
+}
+.btn-danger:hover {
+    color: red !important;
+}
+
+.btn.primary:hover {
+    background: #32457a !important;
+}
+
+/* Gallery styles */
+
+ul {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+}
+
+li {
+    height: 40vh;
+    flex-grow: 1;
+    margin: 1px;
+}
+
+li:hover .checkbox {
+    opacity: 1;
+}
+
+.selected {
+    background-color: var(--selection);
+}
+
+.selected img {
+    scale: 0.9;
+}
+
+li:last-child {
+    flex-grow: 10;
+}
+
+img {
+    max-height: 100%;
+    min-width: 100%;
+    object-fit: cover;
+    vertical-align: bottom;
+}
+
+@media (max-aspect-ratio: 1/1) {
+    li {
+        height: 30vh;
+    }
+}
+
+@media (max-height: 480px) {
+    li {
+        height: 80vh;
+    }
+}
+
+@media (max-aspect-ratio: 1/1) and (max-width: 480px) {
+    ul {
+        flex-direction: row;
+    }
+
+    li {
+        height: auto;
+        width: 100%;
+    }
+
+    img {
+        width: 100%;
+        max-height: 75vh;
+        min-width: 0;
+    }
+}
+
+.checkbox {
+    position: absolute;
+    width: 20px;
+    z-index: 5;
+    height: 20px;
+    border: 2px solid #DDD;
+    border-radius: 4px;
+    background-color: rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+    opacity: 0;
+    margin: 12px;
+    box-shadow: 0px 0px 20px 0px;
+}
+
+.checkbox::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 1px;
+    width: 8px;
+    height: 11px;
+    border: solid #DDD;
+    border-width: 0 3px 3px 0;
+    /* Creates the "L" shape */
+    transform: rotate(30deg);
+    /* Rotates the "L" into a checkmark */
+}
+
+.checkbox:hover {
+    border-color: #FFFFFF
+}
+
+/*carousal styles*/
+.gallery img {
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.carousel-item img {
+    max-height: 90vh;
+    object-fit: contain;
+    margin: auto;
+    margin-top: 42px;
+}
+
+.close-btn {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 1050;
+}
+
+.menu-icons {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1050;
+}
+
+.menu-icons .btn {
+    margin-left: 5px;
+}
+
+/*upload styles*/
+.drop-zone {
+    border: 2px dashed #ccc;
+    border-radius: 20px;
+    width: 100%;
+    padding: 20px;
+    text-align: center;
+    cursor: pointer;
+    height: 50VH;
+}
+
+.drop-zone--over {
+    border-style: solid;
+    background-color: #f1f1f1;
+}
+
+#imageUpload {
+    display: none;
+    /* Hide the default input, but keep it functional */
+}
